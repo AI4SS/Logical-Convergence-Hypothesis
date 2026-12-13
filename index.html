@@ -7,24 +7,31 @@
   <meta name="description" content="Watch hidden states form a logical hexagon, then see how two models with similar representations can reach different conclusions. Explore the paper’s results.">
   <meta name="theme-color" content="#fafaf7">
   <link rel="icon" type="image/svg+xml" href="mark.svg?v=2">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <script defer src="geometry.js"></script>
   <script defer src="page.js?v=2"></script>
   <script defer src="alignment.js"></script>
+  <script defer src="paper.js"></script>
 </head>
 <body id="top">
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
     <symbol id="arrow" viewBox="0 0 20 20"><path d="M4 16 16 4M4 4h12v12" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
     <symbol id="down" viewBox="0 0 20 20"><path d="M10 1v17m-7-7 7 7 7-7" fill="none" stroke="currentColor" stroke-width="1.65"/></symbol>
+    <symbol id="expand" viewBox="0 0 20 20"><path d="M2 8V2h6m4 0h6v6m0 4v6h-6m-4 0H2v-6" stroke="currentColor" stroke-width="1.55" fill="none"/></symbol>
     <symbol id="play" viewBox="0 0 20 20"><path d="M5 3.5Q5 2 6.5 2.8L17 9.25q1.2.75 0 1.5L6.5 17.2Q5 18 5 16.5Z" fill="currentColor"/></symbol>
     <symbol id="pause" viewBox="0 0 20 20"><path d="M5 3h3.4v14H5zm6.6 0H15v14h-3.4z" fill="currentColor"/></symbol>
   </svg>
   <header class="wrap">
     <a href="#top" class="brand"><img src="mark.svg?v=2" alt="" width="31" height="35">AI4SS</a>
     <nav aria-label="Page">
-      <a href="#findings">Results</a>
-      <a href="#geometry">Geometry</a>
-      <a href="#abstract">Abstract</a>
+      <button id="contentsButton" aria-expanded="false" aria-controls="contents">Contents <svg aria-hidden="true"><use href="#down"/></svg></button>
+      <div id="contents">
+        <a href="#abstract">Abstract</a>
+        <a href="#method">Method</a>
+        <a href="#figures">Figures</a>
+        <a href="#results">Results</a>
+        <a href="#citation">Citation</a>
+      </div>
       <a class="source" href="https://github.com/AI4SS/Logical-Convergence-Hypothesis">Code <svg><use href="#arrow"/></svg></a>
     </nav>
   </header>
@@ -80,133 +87,101 @@
         <div class="caption">
           <span class="eyebrow"><i></i> Synthetic example</span>
           <span id="stageText" aria-live="polite">Select a vertex to see its opposite. Drag forward to compare models.</span>
-          <a class="read" href="#findings">See results <svg><use href="#down"/></svg></a>
+          <a class="read" href="#results">See results <svg><use href="#down"/></svg></a>
         </div>
       </div>
       <noscript>Enable JavaScript to play the construction and explore the geometry.</noscript>
     </section>
 
-    <section class="results" id="findings" aria-labelledby="resultTitle">
-      <div class="wrap">
-        <div class="sectionMark"><span>01</span> Representation and behavior</div>
-        <div class="twoCol resultGrid">
-          <div class="story">
-            <h2 id="resultTitle">Similar geometry.<br><em>Different answers.</em></h2>
-            <p class="lead">Across 17 cross-family pairs, models represented the same questions in similar ways but often disagreed on the answers.</p>
-            <p>Each point shows the mean across pairs for 360 held-out M0 questions or 200 ProofWriter questions.</p>
-          </div>
-          <div class="measures" aria-label="Cross-family comparisons">
-            <figure>
-              <figcaption>Representation similarity <span>Peak sample CKA</span></figcaption>
-              <div class="measure"><span>M0</span><i style="--x:87.7%"></i><b>0.877</b></div>
-              <div class="measure"><span>ProofWriter</span><i style="--x:74%"></i><b>0.740</b></div>
-              <div class="ruler" aria-hidden="true"><span>0</span><span>0.5</span><span>1</span></div>
-            </figure>
-            <figure class="agreement">
-              <figcaption>Answer agreement <span>Cohen’s κ</span></figcaption>
-              <div class="measure"><span>M0</span><i style="--x:61.1%"></i><b>0.222</b></div>
-              <div class="measure"><span>ProofWriter</span><i style="--x:54.05%"></i><b>0.081</b></div>
-              <div class="ruler" aria-hidden="true"><span>−1</span><span>0</span><span>1</span></div>
-            </figure>
-            <p class="note">CKA compares patterns across shared inputs. For κ, zero means the models agree as often as chance predicts.</p>
+    <section class="wrap paper" id="abstract" aria-labelledby="absTitle">
+      <div class="sectionMark"><span>01</span> The paper</div>
+      <div class="twoCol">
+        <div>
+          <h2 id="absTitle">Abstract</h2>
+          <p class="paperTitle">From Latent Representations<br>to Reasoning Behavior</p>
+          <div class="paperLinks">
+            <a href="#method" class="read">Explore the method <svg aria-hidden="true"><use href="#down"/></svg></a>
+            <a href="#citation" class="read">Cite this work <svg aria-hidden="true"><use href="#down"/></svg></a>
           </div>
         </div>
-        <div class="readout">
-          <h3>Can a probe read out the answer?</h3>
-          <div><span>Best-layer linear probe</span><strong>93.9–98.6%</strong></div>
-          <div><span>Model’s own answer</span><strong>36.7–67.8%</strong></div>
-          <p class="note">M0 accuracy ranges across eight models.</p>
+        <div class="prose">
+          <p>Logical reasoning follows abstract principles that transcend linguistic expressions and reasoning domains, raising the question of whether independently trained language models acquire common internal structures of logic.</p>
+          <p>We propose the <b>Logical Convergence Hypothesis</b>: despite architectural and training differences, large language models (LLMs) converge toward shared logical representations, yet differ in how these representations are realized as reasoning behavior.</p>
+          <p>To test this hypothesis, we establish a world-grounded measurement framework connecting logical geometry with causal computation. We observe increasing alignment of logical response geometry with model scale and pretraining progress, with cross-model CKA rising from 0.095 to 0.681. Despite such convergence, substantial behavioral disagreement persists, revealing <b>Logical Representation–Behavior Dissociation</b>.</p>
+          <p>Causal interventions identify a two-dimensional logical subspace occupying only 0.05% of the residual space yet recovering 19–39% of full-patch causal effects. Targeted activation interventions further recover 67–100% of post-training gains in uncertainty recall across two benchmarks. Our findings highlight a fundamental distinction between the acquisition of logical representations and their computational realization in LLMs.</p>
         </div>
       </div>
     </section>
 
-    <section class="wrap results" id="convergence" aria-labelledby="alignTitle">
-      <div class="sectionMark"><span>02</span> Convergence</div>
-      <div class="twoCol resultGrid">
-        <div class="story">
-          <h2 id="alignTitle">How does alignment <em>emerge?</em></h2>
-          <div id="trajectoryNote">
-            <p class="lead">During pretraining, alignment between OLMo‑2 and Llama‑3 rose from 0.095 to 0.681.</p>
-            <p>Progress was uneven. Alignment dipped at two trillion tokens, then made its largest jump between the last two checkpoints.</p>
-          </div>
-          <div id="referenceNote" hidden>
-            <p class="lead">How closely do six operator profiles match the ideal hexagon?</p>
-            <p>On arithmetic order, Llama-3-8B-Instruct reached 0.996 at its best layer. A randomly initialized model scored 0.394. Switch domains to see how the pattern changes.</p>
-          </div>
-        </div>
-        <figure>
-          <div class="tabs" role="group" aria-label="Alignment comparison">
-            <button id="trajectoryTab" aria-pressed="true">Across training</button>
-            <button id="referenceTab" aria-pressed="false">Ideal hexagon</button>
-          </div>
-          <div id="alignmentPlot"></div>
-          <div id="trajectoryTools">
-            <div class="checkpointRow"><label for="checkpoint" id="checkpointTokens">4,050B tokens</label><span>CKA <output for="checkpoint" id="checkpointScore">0.681</output></span></div>
-            <input type="range" id="checkpoint" min="0" max="8" step="1" value="8" aria-label="Select a pretraining checkpoint">
-            <p class="note">Nine OLMo-2 7B checkpoints compared with Llama-3-8B-Instruct. Mean sample CKA over three domains at relative depth 0.8.</p>
-          </div>
-          <div id="referenceTools" hidden>
-            <div class="checkpointRow"><label for="referenceDomain">Domain</label>
-              <select id="referenceDomain">
-                <option value="quant">Quantifiers</option>
-                <option value="order">Arithmetic order</option>
-                <option value="modal">Modality and time</option>
-              </select>
+    <section class="method" id="method" aria-labelledby="methodTitle">
+      <div class="wrap">
+        <div class="sectionMark"><span>02</span> Method</div>
+        <h2 id="methodTitle">How we test <em>the hypothesis</em></h2>
+        <ol class="methodSteps">
+          <li>
+            <h3>Build the matrix</h3>
+            <p>We hold six claims fixed across three complete worlds. At each layer, we average <em>D</em>-dimensional hidden states over 48 scenarios per domain to build the Logical Representation Matrix.</p>
+            <div class="methodFoot">
+              <div class="notation" role="img" aria-label="The matrix spans three worlds, six operators and D features">3 × 6 × <i>D</i></div>
+              <button type="button" class="methodFig" data-open-figure="4" aria-haspopup="dialog" aria-label="View Figure 4">Fig. 4 <svg aria-hidden="true"><use href="#expand"/></svg></button>
             </div>
-            <p class="note">Table 1 · Peak-layer CKA with the theoretical hexagon. Select a model to inspect its 95% confidence interval.</p>
+          </li>
+          <li>
+            <h3>Compare the shapes</h3>
+            <p>For each claim, we subtract its mean across worlds and join its three vectors. Centered kernel alignment (CKA) compares the resulting Gram matrix with that of an ideal hexagon. PCA gives the 2D view.</p>
+            <div class="methodFoot">
+              <div class="notation" role="img" aria-label="Six profiles of length three D form a six by six Gram matrix">6 × 3<i>D</i> <span>→</span> 6 × 6</div>
+              <button type="button" class="methodFig" data-open-figure="3" aria-haspopup="dialog" aria-label="View Figure 3">Fig. 3 <svg aria-hidden="true"><use href="#expand"/></svg></button>
+            </div>
+          </li>
+          <li>
+            <h3>Compare the answers</h3>
+            <p>Sample CKA compares hidden states on shared inputs. Cohen’s κ measures agreement beyond chance. On held-out questions, we compare a linear probe’s predictions with the model’s own answers.</p>
+            <div class="methodFoot">
+              <div class="notation" role="img" aria-label="Sample CKA and Cohen’s kappa">CKA <span>·</span> Cohen’s <i>κ</i></div>
+              <button type="button" class="methodFig" data-open-figure="5" aria-haspopup="dialog" aria-label="View Figure 5">Fig. 5 <svg aria-hidden="true"><use href="#expand"/></svg></button>
+            </div>
+          </li>
+          <li>
+            <h3>Test causal effects</h3>
+            <p>We vary one of twelve premises and swap attention-head activations between prompts in both directions. How much of the shift in answer scores can the truth and uncertainty directions explain?</p>
+            <div class="methodFoot">
+              <div class="notation" role="img" aria-label="True versus False, and True versus Uncertain"><i>T</i> <span>↔</span> <i>F</i> <span>·</span> <i>T</i> <span>↔</span> <i>Uncertain</i></div>
+              <button type="button" class="methodFig" data-open-figure="6" aria-haspopup="dialog" aria-label="View Figure 6">Fig. 6 <svg aria-hidden="true"><use href="#expand"/></svg></button>
+            </div>
+          </li>
+        </ol>
+
+        <section id="figures" aria-labelledby="figuresTitle">
+          <div class="galleryIndex">
+            <h3 id="figuresTitle">Paper figures</h3>
+            <div class="figureChoices" role="group" aria-label="Select a paper figure">
+              <button data-figure="1" aria-pressed="false">1 <span>Hypothesis</span></button>
+              <button data-figure="2" aria-pressed="true">2 <span>Framework</span></button>
+              <button data-figure="3" aria-pressed="false">3 <span>Convergence</span></button>
+              <button data-figure="4" aria-pressed="false">4 <span>Representation matrix</span></button>
+              <button data-figure="5" aria-pressed="false">5 <span>Main results</span></button>
+              <button data-figure="6" aria-pressed="false">6 <span>Ablations</span></button>
+              <button data-figure="7" aria-pressed="false">7 <span>Further analysis</span></button>
+            </div>
           </div>
-        </figure>
+          <figure class="paperFigure">
+            <button type="button" id="enlarge" aria-haspopup="dialog" aria-label="Enlarge Figure 2">
+              <img id="inlineFigure" src="figures/figure-2.png" width="2460" height="1214" alt="Four stages connect a matrix of hidden states to model judgments, circuit analysis and activation transfers." loading="lazy">
+              <span><svg aria-hidden="true"><use href="#expand"/></svg> Enlarge</span>
+            </button>
+            <figcaption aria-live="polite"><b id="inlineNumber">Figure 2</b><span id="inlineCaption">The framework connects logical geometry with the computations behind a model’s answer.</span></figcaption>
+          </figure>
+        </section>
       </div>
     </section>
 
-    <section class="wrap results" id="interventions" aria-labelledby="causalTitle">
-      <div class="sectionMark"><span>03</span> Causal interventions</div>
-      <div class="twoCol resultGrid">
-        <div class="story">
-          <h2 id="causalTitle">What changes <em>an answer?</em></h2>
-          <p class="lead">Replacing activations at eight attention heads helped a model recognize incomplete evidence.</p>
-          <p>We transferred activations from a Qwen2.5-7B model trained with reinforcement learning (RL) into its base model. Correct <em>Uncertain</em> answers on FOLIO rose from 14 to 20 out of 69.</p>
-          <p>That gain of <b>8.7 percentage points</b> recovered <b>67%</b> of the improvement from RL.</p>
-        </div>
-        <figure class="intervention">
-          <figcaption>Uncertain recall <span>FOLIO</span></figcaption>
-          <div class="bars">
-            <div><span>Base</span><i style="--x:50.75%"></i><b>20.3%</b></div>
-            <div><span>Random heads</span><i style="--x:52.25%"></i><b>20.9%</b></div>
-            <div class="selected"><span>Selected heads</span><i style="--x:72.5%"></i><b>29.0%</b></div>
-            <div><span>RL</span><i style="--x:83.25%"></i><b>33.3%</b></div>
-            <div class="ruler" aria-hidden="true"><span>0%</span><span>20%</span><span>40%</span></div>
-          </div>
-          <p class="note">First-answer-token recall on 69 questions labeled Uncertain. The random control averages 20 sets of heads.</p>
-        </figure>
-      </div>
-      <div class="twoCol resultGrid subspace">
-        <div class="story">
-          <h3>How much can two directions explain?</h3>
-          <p>Transferring only the truth and uncertainty components recovered <b>19–39%</b> of the full intervention’s effect on the answer margin. Other directions also contributed.</p>
-          <p>The intervention changes activations inside the model. The two axes of the hexagon above simply visualize operator profiles.</p>
-        </div>
-        <figure class="intervention">
-          <div class="tabs" role="group" aria-label="Judgment contrast">
-            <button aria-pressed="true">True vs. False</button>
-            <button aria-pressed="false">True vs. Uncertain</button>
-          </div>
-          <figcaption>Effect recovered <span>Share of full patch</span></figcaption>
-          <div class="bars" id="effects" aria-live="polite">
-            <div><span>Qwen Base</span><i></i><b></b></div>
-            <div><span>Qwen RL</span><i></i><b></b></div>
-            <div><span>Llama-3</span><i></i><b></b></div>
-            <div class="ruler" aria-hidden="true"><span>0%</span><span>20%</span><span>40%</span></div>
-          </div>
-          <p class="note">Each bar compares a two-dimensional patch with a full patch on the same contrast, averaging both directions of transfer.</p>
-        </figure>
-      </div>
-    </section>
-
-    <section class="lesson" id="geometry" aria-labelledby="lessonTitle">
-      <div class="wrap">
-        <div class="sectionMark"><span>04</span> Geometry · Proposition 1</div>
-        <h2 id="lessonTitle">Why <em>six</em> corners?</h2>
+    <details class="lesson" id="geometry">
+      <summary class="wrap">
+        <span>Why <em>six</em> corners?</span>
+        <span class="explore">Interactive example · Proposition 1 <i aria-hidden="true"></i></span>
+      </summary>
+      <div class="wrap worked">
         <div class="twoCol">
           <div class="story">
             <p class="lead" id="worldIntro">Four students take an exam. Either all pass, none pass, or some pass and some fail.</p>
@@ -251,25 +226,168 @@
           </figure>
         </div>
       </div>
-    </section>
+    </details>
 
-    <section class="wrap paper" id="abstract" aria-labelledby="absTitle">
-      <div class="sectionMark"><span>05</span> The paper</div>
-      <div class="twoCol">
-        <div>
-          <h2 id="absTitle">Abstract</h2>
-          <p class="paperTitle">The Logical Convergence Hypothesis<br><em>From Latent Representations to Reasoning Behavior</em></p>
-          <a class="read" href="https://github.com/AI4SS/Logical-Convergence-Hypothesis">View code on GitHub <svg><use href="#arrow"/></svg></a>
+    <div id="results">
+      <section class="wrap results" id="convergence" aria-labelledby="alignTitle">
+        <div class="sectionMark"><span>03</span> Results</div>
+        <div class="twoCol resultGrid">
+          <div class="story">
+            <h2 id="alignTitle">How does alignment <em>emerge?</em></h2>
+            <div id="trajectoryNote">
+              <p class="lead">During pretraining, alignment between OLMo‑2 and Llama‑3 rose from 0.095 to 0.681.</p>
+              <p>Progress was uneven. Alignment dipped at two trillion tokens, then made its largest jump between the last two checkpoints.</p>
+            </div>
+            <div id="referenceNote" hidden>
+              <p class="lead">How closely do six operator profiles match the ideal hexagon?</p>
+              <p>On arithmetic order, Llama-3-8B-Instruct reached 0.996 at its best layer. A randomly initialized model scored 0.394. Switch domains to see how the pattern changes.</p>
+            </div>
+            <div class="sourceFigures"><button type="button" class="figLink" data-open-figure="3" aria-haspopup="dialog">Figure 3 · Convergence <svg aria-hidden="true"><use href="#expand"/></svg></button></div>
+          </div>
+          <figure>
+            <div class="tabs" role="group" aria-label="Alignment comparison">
+              <button id="trajectoryTab" aria-pressed="true">Across training</button>
+              <button id="referenceTab" aria-pressed="false">Ideal hexagon</button>
+            </div>
+            <div id="alignmentPlot"></div>
+            <div id="trajectoryTools">
+              <div class="checkpointRow"><label for="checkpoint" id="checkpointTokens">4,050B tokens</label><span>CKA <output for="checkpoint" id="checkpointScore">0.681</output></span></div>
+              <input type="range" id="checkpoint" min="0" max="8" step="1" value="8" aria-label="Select a pretraining checkpoint">
+              <p class="note">Nine OLMo-2 7B checkpoints compared with Llama-3-8B-Instruct. Mean sample CKA over three domains at relative depth 0.8.</p>
+            </div>
+            <div id="referenceTools" hidden>
+              <div class="checkpointRow"><label for="referenceDomain">Domain</label>
+                <select id="referenceDomain">
+                  <option value="quant">Quantifiers</option>
+                  <option value="order">Arithmetic order</option>
+                  <option value="modal">Modality and time</option>
+                </select>
+              </div>
+              <p class="note">Table 1 · Peak-layer CKA with the theoretical hexagon. Select a model to inspect its 95% confidence interval.</p>
+            </div>
+          </figure>
         </div>
-        <div class="prose">
-          <p>Logical reasoning follows abstract principles that transcend linguistic expressions and reasoning domains, raising the question of whether independently trained language models acquire common internal structures of logic.</p>
-          <p>We propose the <b>Logical Convergence Hypothesis</b>. Despite architectural and training differences, large language models (LLMs) converge toward shared logical representations, yet differ in how these representations are realized as reasoning behavior.</p>
-          <p>To test this hypothesis, we establish a world-grounded measurement framework connecting logical geometry with causal computation. We observe increasing alignment of logical response geometry with model scale and pretraining progress, with cross-model CKA rising from 0.095 to 0.681. Despite such convergence, substantial behavioral disagreement persists, revealing <b>Logical Representation–Behavior Dissociation</b>.</p>
-          <p>Causal interventions identify a two-dimensional logical subspace occupying only 0.05% of the residual space yet recovering 19–39% of full-patch causal effects. Targeted activation interventions further recover 67–100% of post-training gains in uncertainty recall across two benchmarks. Our findings highlight a fundamental distinction between the acquisition of logical representations and their computational realization in LLMs.</p>
+      </section>
+
+      <section class="results" id="findings" aria-labelledby="resultTitle">
+        <div class="wrap">
+          <div class="twoCol resultGrid">
+            <div class="story">
+              <h2 id="resultTitle">Similar geometry.<br><em>Different answers.</em></h2>
+              <p class="lead">Across 17 cross-family pairs, models represented the same questions in similar ways but often disagreed on the answers.</p>
+              <p>Each point shows the mean across pairs for 360 held-out M0 questions or 200 ProofWriter questions.</p>
+              <div class="sourceFigures"><button type="button" class="figLink" data-open-figure="5" aria-haspopup="dialog">Figure 5 · Main results <svg aria-hidden="true"><use href="#expand"/></svg></button></div>
+            </div>
+            <div class="measures" aria-label="Cross-family comparisons">
+              <figure>
+                <figcaption>Representation similarity <span>Peak sample CKA</span></figcaption>
+                <div class="measure"><span>M0</span><i style="--x:87.7%"></i><b>0.877</b></div>
+                <div class="measure"><span>ProofWriter</span><i style="--x:74%"></i><b>0.740</b></div>
+                <div class="ruler" aria-hidden="true"><span>0</span><span>0.5</span><span>1</span></div>
+              </figure>
+              <figure class="agreement">
+                <figcaption>Answer agreement <span>Cohen’s κ</span></figcaption>
+                <div class="measure"><span>M0</span><i style="--x:61.1%"></i><b>0.222</b></div>
+                <div class="measure"><span>ProofWriter</span><i style="--x:54.05%"></i><b>0.081</b></div>
+                <div class="ruler" aria-hidden="true"><span>−1</span><span>0</span><span>1</span></div>
+              </figure>
+              <p class="note">CKA compares patterns across shared inputs. For κ, zero means the models agree as often as chance predicts.</p>
+            </div>
+          </div>
+          <div class="readout">
+            <h3>Can a probe read out the answer?</h3>
+            <div><span>Best-layer linear probe</span><strong>93.9–98.6%</strong></div>
+            <div><span>Model’s own answer</span><strong>36.7–67.8%</strong></div>
+            <p class="note">M0 accuracy ranges across eight models.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap results" id="interventions" aria-labelledby="causalTitle">
+        <div class="twoCol resultGrid">
+          <div class="story">
+            <h2 id="causalTitle">What changes <em>an answer?</em></h2>
+            <p class="lead">Replacing activations at eight attention heads helped a model recognize incomplete evidence.</p>
+            <p>We transferred activations from a Qwen2.5-7B model trained with reinforcement learning (RL) into its base model. Correct <em>Uncertain</em> answers on FOLIO rose from 14 to 20 out of 69.</p>
+            <p>That gain of <b>8.7 percentage points</b> recovered <b>67%</b> of the improvement from RL.</p>
+            <div class="sourceFigures"><button type="button" class="figLink" data-open-figure="6" aria-haspopup="dialog">Figure 6 · Ablations <svg aria-hidden="true"><use href="#expand"/></svg></button></div>
+          </div>
+          <figure class="intervention">
+            <figcaption>Uncertain recall <span>FOLIO</span></figcaption>
+            <div class="bars">
+              <div><span>Base</span><i style="--x:50.75%"></i><b>20.3%</b></div>
+              <div><span>Random heads</span><i style="--x:52.25%"></i><b>20.9%</b></div>
+              <div class="selected"><span>Selected heads</span><i style="--x:72.5%"></i><b>29.0%</b></div>
+              <div><span>RL</span><i style="--x:83.25%"></i><b>33.3%</b></div>
+              <div class="ruler" aria-hidden="true"><span>0%</span><span>20%</span><span>40%</span></div>
+            </div>
+            <p class="note">First-answer-token recall on 69 questions labeled Uncertain. The random control averages 20 sets of heads.</p>
+          </figure>
+        </div>
+        <div class="twoCol resultGrid subspace">
+          <div class="story">
+            <h3>How much can two directions explain?</h3>
+            <p>Transferring only the truth and uncertainty components recovered <b>19–39%</b> of the full intervention’s effect on the answer margin. Other directions also contributed.</p>
+            <p>These directions act inside the model. The axes in the hexagon plot come from a separate projection for visualization.</p>
+          </div>
+          <figure class="intervention">
+            <div class="tabs" role="group" aria-label="Judgment contrast">
+              <button aria-pressed="true">True vs. False</button>
+              <button aria-pressed="false">True vs. Uncertain</button>
+            </div>
+            <figcaption>Effect recovered <span>Share of full patch</span></figcaption>
+            <div class="bars" id="effects" aria-live="polite">
+              <div><span>Qwen Base</span><i></i><b></b></div>
+              <div><span>Qwen RL</span><i></i><b></b></div>
+              <div><span>Llama-3</span><i></i><b></b></div>
+              <div class="ruler" aria-hidden="true"><span>0%</span><span>20%</span><span>40%</span></div>
+            </div>
+            <p class="note">Each bar compares a two-dimensional patch with a full patch on the same contrast, averaging both directions of transfer.</p>
+          </figure>
+        </div>
+        <div class="further">
+          <h3>Does the answer format matter?</h3>
+          <div>
+            <p>Across three answer orders, Llama‑3’s <em>Uncertain</em> recall varied by 48.3 percentage points. The linear probe’s recall varied by 1.7 points.</p>
+            <div class="sourceFigures"><button type="button" class="figLink" data-open-figure="7" aria-haspopup="dialog">Figure 7 · Further analysis <svg aria-hidden="true"><use href="#expand"/></svg></button></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="citation" id="citation" aria-labelledby="citeTitle">
+      <div class="wrap">
+        <div class="sectionMark"><span>04</span> Cite this work</div>
+        <div class="citationBody">
+          <h2 id="citeTitle">Citation</h2>
+          <div>
+            <p class="citeTitle">The Logical Convergence Hypothesis: From Latent Representations to Reasoning Behavior</p>
+            <p class="citeStatus"><span>BibTeX</span> The full citation will be available with the arXiv preprint.</p>
+          </div>
         </div>
       </div>
     </section>
   </main>
+
+  <dialog id="figureViewer" aria-labelledby="viewerTitle" aria-describedby="viewerCaption">
+    <div class="viewerBar">
+      <h3 id="viewerTitle">Paper figure</h3>
+      <div class="viewerControls">
+        <button id="previousFigure" aria-label="Previous figure">←</button>
+        <button id="nextFigure" aria-label="Next figure">→</button>
+        <button id="zoomFigure">Zoom in</button>
+        <button id="closeFigure" autofocus aria-label="Close figure">×</button>
+      </div>
+    </div>
+    <div class="viewerMap" aria-hidden="true">
+      <div id="overview"><img id="overviewFigure" alt=""><i></i></div>
+      <span>Tap the overview or swipe the detail below</span>
+    </div>
+    <div class="viewerImage" tabindex="0" role="region" aria-label="Figure detail. Scroll to pan when zoomed.">
+      <img id="fullFigure" alt="">
+    </div>
+    <p id="viewerCaption" aria-live="polite"></p>
+  </dialog>
   <footer class="wrap"><a class="brand" href="#top"><img src="mark.svg?v=2" alt="" width="27" height="30">AI4SS</a><a class="read" href="#top">Back to top <svg><use href="#down"/></svg></a></footer>
 </body>
 </html>
