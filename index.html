@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Logical Convergence Hypothesis — From Latent Representations to Reasoning Behavior</title>
-  <meta name="description" content="Follow six claims through three worlds to discover how a shared truth direction can give rise to a logical hexagon in language model representations.">
-  <meta name="theme-color" content="#f8f8f2">
-  <link rel="icon" type="image/svg+xml" href="mark.svg">
-  <link rel="stylesheet" href="style.css">
+  <meta name="description" content="Watch hidden states form a logical hexagon, then see how two models with similar representations can reach different conclusions. Explore the paper’s results.">
+  <meta name="theme-color" content="#fafaf7">
+  <link rel="icon" type="image/svg+xml" href="mark.svg?v=2">
+  <link rel="stylesheet" href="style.css?v=2">
   <script defer src="geometry.js"></script>
-  <script defer src="page.js"></script>
+  <script defer src="page.js?v=2"></script>
+  <script defer src="alignment.js"></script>
 </head>
 <body id="top">
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -19,10 +20,10 @@
     <symbol id="pause" viewBox="0 0 20 20"><path d="M5 3h3.4v14H5zm6.6 0H15v14h-3.4z" fill="currentColor"/></symbol>
   </svg>
   <header class="wrap">
-    <a href="#top" class="brand"><img src="mark.svg" alt="" width="31" height="35">AI4SS</a>
+    <a href="#top" class="brand"><img src="mark.svg?v=2" alt="" width="31" height="35">AI4SS</a>
     <nav aria-label="Page">
+      <a href="#findings">Results</a>
       <a href="#geometry">Geometry</a>
-      <a href="#findings">Findings</a>
       <a href="#abstract">Abstract</a>
       <a class="source" href="https://github.com/AI4SS/Logical-Convergence-Hypothesis">Code <svg><use href="#arrow"/></svg></a>
     </nav>
@@ -32,44 +33,184 @@
     <section class="hero wrap" aria-labelledby="title">
       <div class="intro">
         <h1 id="title">The Logical<br><em>Convergence</em><br>Hypothesis</h1>
-        <p>Language models can learn a shared geometry of logic and still draw different conclusions from the same evidence.</p>
+        <p>Language models can share a geometry of logic and still draw different conclusions from the same evidence.</p>
         <div class="actions">
-          <button type="button" class="primary" id="playButton"><svg><use href="#play"/></svg><span>Play construction</span></button>
-          <a class="read" href="#abstract">Read abstract <svg><use href="#down"/></svg></a>
+          <button type="button" class="primary" id="playButton"><svg><use href="#play"/></svg><span>Play full story</span></button>
+          <button type="button" class="read" id="compareAnswers">Compare answers <span aria-hidden="true">→</span></button>
         </div>
       </div>
       <div class="figure" id="figure">
         <canvas id="plot" width="1320" height="1120" role="img" aria-label="A regular logical hexagon. Opposite vertices represent claims with complementary truth values."></canvas>
         <div id="labels" role="group" aria-label="Select a logical operator"></div>
         <div id="inspect" aria-live="polite" hidden></div>
+        <div class="scene" id="scene" hidden>
+          <div id="similar" class="sceneTitle">Two models, similar shapes</div>
+          <button id="overlay" type="button" aria-label="Overlay shapes" aria-pressed="false">
+            <svg viewBox="0 0 30 22" aria-hidden="true"><path d="M10 2 18 6.5V15.5L10 20 2 15.5V6.5Z M20 2 28 6.5V15.5L20 20 12 15.5V6.5Z"/></svg>
+            <span>Overlay shapes</span>
+          </button>
+          <div id="question" hidden>
+            <div class="sceneTitle">Did all four students pass?</div>
+            <div id="grades" role="group" aria-label="Exam results" aria-live="polite"></div>
+          </div>
+          <div id="modelNames" class="pair"><span>Model A</span><span>Model B</span></div>
+          <div id="replies" class="pair" aria-live="polite" hidden>
+            <strong id="replyA">False</strong><strong id="replyB">Uncertain</strong>
+          </div>
+          <div id="cases" role="group" aria-label="Change the evidence" hidden>
+            <button aria-pressed="true">Alice only</button>
+            <button aria-pressed="false">All pass</button>
+            <button aria-pressed="false">One fails</button>
+          </div>
+        </div>
       </div>
       <div class="timeline">
         <div class="rail">
-          <div class="track" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <input type="range" min="0" max="300" value="300" id="progress" aria-label="Construction progress" aria-valuetext="Logical hexagon">
-          <div class="stops">
-            <button data-step="0">Hidden states</button>
-            <button data-step="1">World centering</button>
-            <button data-step="2">Operator profiles</button>
-            <button data-step="3" aria-current="step">Logical hexagon</button>
+          <div class="track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <input type="range" min="0" max="500" value="300" id="progress" aria-label="From hidden states to answers" aria-valuetext="Logical hexagon">
+          <div class="stops" role="group" aria-label="Select a stage">
+            <button data-step="0" data-short="States" aria-label="Hidden states"><svg viewBox="0 0 25 24" aria-hidden="true"><path d="M3 8v8m4-12v16m4-12v8m4-13v18m4-15v12m4-9v6"/></svg>Hidden states</button>
+            <button data-step="1" data-short="Center" aria-label="World centering"><svg viewBox="0 0 25 24" aria-hidden="true"><path d="M1 12h22M4 12v-7m4 7v6m4-6V2m4 10v9m4-9V7"/></svg>World centering</button>
+            <button data-step="2" data-short="Profiles" aria-label="Operator profiles"><svg viewBox="0 0 25 24" aria-hidden="true"><path d="M2 4h9m3 0h8M2 9h4m4 0h12M2 14h13m4 0h4M2 19h7m4 0h11"/></svg>Operator profiles</button>
+            <button data-step="3" data-short="Hexagon" aria-current="step" aria-label="Logical hexagon"><svg viewBox="0 0 25 24" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7ZM3 7l18 10m0-10L3 17M12 2v20"/></svg>Logical hexagon</button>
+            <button data-step="4" data-short="Models" aria-label="Two models"><svg viewBox="0 0 25 24" aria-hidden="true"><path d="M8 3 15 7v9l-7 4-7-4V7ZM16 4l7 4v9l-7 4-7-4V8Z"/></svg>Two models</button>
+            <button data-step="5" data-short="Answers" aria-label="Different answers"><svg viewBox="0 0 25 24" aria-hidden="true"><path d="M2 5h6c4 0 4 14 9 14h5m-4-4 4 4-4 4M2 19h4c4 0 5-14 11-14h5m-4-4 4 4-4 4"/></svg>Different answers</button>
           </div>
         </div>
         <div class="caption">
           <span class="eyebrow"><i></i> Synthetic example</span>
-          <span id="stageText">Select a vertex to see its opposite, or drag the timeline to build the hexagon.</span>
+          <span id="stageText" aria-live="polite">Select a vertex to see its opposite. Drag forward to compare models.</span>
+          <a class="read" href="#findings">See results <svg><use href="#down"/></svg></a>
         </div>
       </div>
       <noscript>Enable JavaScript to play the construction and explore the geometry.</noscript>
     </section>
 
+    <section class="results" id="findings" aria-labelledby="resultTitle">
+      <div class="wrap">
+        <div class="sectionMark"><span>01</span> Representation and behavior</div>
+        <div class="twoCol resultGrid">
+          <div class="story">
+            <h2 id="resultTitle">Similar geometry.<br><em>Different answers.</em></h2>
+            <p class="lead">Across 17 cross-family pairs, models represented the same questions in similar ways but often disagreed on the answers.</p>
+            <p>Each point shows the mean across pairs for 360 held-out M0 questions or 200 ProofWriter questions.</p>
+          </div>
+          <div class="measures" aria-label="Cross-family comparisons">
+            <figure>
+              <figcaption>Representation similarity <span>Peak sample CKA</span></figcaption>
+              <div class="measure"><span>M0</span><i style="--x:87.7%"></i><b>0.877</b></div>
+              <div class="measure"><span>ProofWriter</span><i style="--x:74%"></i><b>0.740</b></div>
+              <div class="ruler" aria-hidden="true"><span>0</span><span>0.5</span><span>1</span></div>
+            </figure>
+            <figure class="agreement">
+              <figcaption>Answer agreement <span>Cohen’s κ</span></figcaption>
+              <div class="measure"><span>M0</span><i style="--x:61.1%"></i><b>0.222</b></div>
+              <div class="measure"><span>ProofWriter</span><i style="--x:54.05%"></i><b>0.081</b></div>
+              <div class="ruler" aria-hidden="true"><span>−1</span><span>0</span><span>1</span></div>
+            </figure>
+            <p class="note">CKA compares patterns across shared inputs. For κ, zero means the models agree as often as chance predicts.</p>
+          </div>
+        </div>
+        <div class="readout">
+          <h3>Can a probe read out the answer?</h3>
+          <div><span>Best-layer linear probe</span><strong>93.9–98.6%</strong></div>
+          <div><span>Model’s own answer</span><strong>36.7–67.8%</strong></div>
+          <p class="note">M0 accuracy ranges across eight models.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap results" id="convergence" aria-labelledby="alignTitle">
+      <div class="sectionMark"><span>02</span> Convergence</div>
+      <div class="twoCol resultGrid">
+        <div class="story">
+          <h2 id="alignTitle">How does alignment <em>emerge?</em></h2>
+          <div id="trajectoryNote">
+            <p class="lead">During pretraining, alignment between OLMo‑2 and Llama‑3 rose from 0.095 to 0.681.</p>
+            <p>Progress was uneven. Alignment dipped at two trillion tokens, then made its largest jump between the last two checkpoints.</p>
+          </div>
+          <div id="referenceNote" hidden>
+            <p class="lead">How closely do six operator profiles match the ideal hexagon?</p>
+            <p>On arithmetic order, Llama-3-8B-Instruct reached 0.996 at its best layer. A randomly initialized model scored 0.394. Switch domains to see how the pattern changes.</p>
+          </div>
+        </div>
+        <figure>
+          <div class="tabs" role="group" aria-label="Alignment comparison">
+            <button id="trajectoryTab" aria-pressed="true">Across training</button>
+            <button id="referenceTab" aria-pressed="false">Ideal hexagon</button>
+          </div>
+          <div id="alignmentPlot"></div>
+          <div id="trajectoryTools">
+            <div class="checkpointRow"><label for="checkpoint" id="checkpointTokens">4,050B tokens</label><span>CKA <output for="checkpoint" id="checkpointScore">0.681</output></span></div>
+            <input type="range" id="checkpoint" min="0" max="8" step="1" value="8" aria-label="Select a pretraining checkpoint">
+            <p class="note">Nine OLMo-2 7B checkpoints compared with Llama-3-8B-Instruct. Mean sample CKA over three domains at relative depth 0.8.</p>
+          </div>
+          <div id="referenceTools" hidden>
+            <div class="checkpointRow"><label for="referenceDomain">Domain</label>
+              <select id="referenceDomain">
+                <option value="quant">Quantifiers</option>
+                <option value="order">Arithmetic order</option>
+                <option value="modal">Modality and time</option>
+              </select>
+            </div>
+            <p class="note">Table 1 · Peak-layer CKA with the theoretical hexagon. Select a model to inspect its 95% confidence interval.</p>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="wrap results" id="interventions" aria-labelledby="causalTitle">
+      <div class="sectionMark"><span>03</span> Causal interventions</div>
+      <div class="twoCol resultGrid">
+        <div class="story">
+          <h2 id="causalTitle">What changes <em>an answer?</em></h2>
+          <p class="lead">Replacing activations at eight attention heads helped a model recognize incomplete evidence.</p>
+          <p>We transferred activations from a Qwen2.5-7B model trained with reinforcement learning (RL) into its base model. Correct <em>Uncertain</em> answers on FOLIO rose from 14 to 20 out of 69.</p>
+          <p>That gain of <b>8.7 percentage points</b> recovered <b>67%</b> of the improvement from RL.</p>
+        </div>
+        <figure class="intervention">
+          <figcaption>Uncertain recall <span>FOLIO</span></figcaption>
+          <div class="bars">
+            <div><span>Base</span><i style="--x:50.75%"></i><b>20.3%</b></div>
+            <div><span>Random heads</span><i style="--x:52.25%"></i><b>20.9%</b></div>
+            <div class="selected"><span>Selected heads</span><i style="--x:72.5%"></i><b>29.0%</b></div>
+            <div><span>RL</span><i style="--x:83.25%"></i><b>33.3%</b></div>
+            <div class="ruler" aria-hidden="true"><span>0%</span><span>20%</span><span>40%</span></div>
+          </div>
+          <p class="note">First-answer-token recall on 69 questions labeled Uncertain. The random control averages 20 sets of heads.</p>
+        </figure>
+      </div>
+      <div class="twoCol resultGrid subspace">
+        <div class="story">
+          <h3>How much can two directions explain?</h3>
+          <p>Transferring only the truth and uncertainty components recovered <b>19–39%</b> of the full intervention’s effect on the answer margin. Other directions also contributed.</p>
+          <p>The intervention changes activations inside the model. The two axes of the hexagon above simply visualize operator profiles.</p>
+        </div>
+        <figure class="intervention">
+          <div class="tabs" role="group" aria-label="Judgment contrast">
+            <button aria-pressed="true">True vs. False</button>
+            <button aria-pressed="false">True vs. Uncertain</button>
+          </div>
+          <figcaption>Effect recovered <span>Share of full patch</span></figcaption>
+          <div class="bars" id="effects" aria-live="polite">
+            <div><span>Qwen Base</span><i></i><b></b></div>
+            <div><span>Qwen RL</span><i></i><b></b></div>
+            <div><span>Llama-3</span><i></i><b></b></div>
+            <div class="ruler" aria-hidden="true"><span>0%</span><span>20%</span><span>40%</span></div>
+          </div>
+          <p class="note">Each bar compares a two-dimensional patch with a full patch on the same contrast, averaging both directions of transfer.</p>
+        </figure>
+      </div>
+    </section>
+
     <section class="lesson" id="geometry" aria-labelledby="lessonTitle">
       <div class="wrap">
-        <div class="sectionMark"><span>01</span> The construction</div>
+        <div class="sectionMark"><span>04</span> Geometry · Proposition 1</div>
         <h2 id="lessonTitle">Why <em>six</em> corners?</h2>
         <div class="twoCol">
           <div class="story">
-            <p class="lead" id="worldIntro">Imagine four lamps. In one world every lamp is lit, in another none are, and in the third only some are.</p>
-            <p>Keep each claim fixed and change the world. The six claims cover every pattern of three truth values except “always true” and “always false.” Choose a row to see what happens when we center it.</p>
+            <p class="lead" id="worldIntro">Four students take an exam. Either all pass, none pass, or some pass and some fail.</p>
+            <p>The six claims cover every truth pattern across these worlds except “always true” and “always false.” Select a claim to center its values.</p>
             <div id="equation" aria-live="polite"></div>
           </div>
           <div class="example">
@@ -112,36 +253,8 @@
       </div>
     </section>
 
-    <section class="evidence" id="findings" aria-labelledby="resultTitle">
-      <div class="wrap">
-        <div class="sectionMark"><span>02</span> Findings from the paper</div>
-        <h2 id="resultTitle">Shared geometry.<br><em>Different answers.</em></h2>
-        <div class="twoCol">
-          <div>
-            <p class="lead">Two models see the same fact. Both could represent the difference between false and unknown, yet only one might express it.</p>
-            <div class="badge" role="group" aria-label="Hypothetical judgments">
-              <div class="eyebrow">Illustrative case</div>
-              <div class="fact"><span>Evidence</span><b id="premise">The badge is made of metal.</b></div>
-              <div class="fact"><span>Claim</span><b>The badge is red.</b></div>
-              <div class="responses"><div>Model A<strong id="replyA">Uncertain</strong></div><div>Model B<strong id="replyB">False</strong></div></div>
-              <p id="reason" aria-live="polite">Metal tells us nothing about color. Both red and non-red badges fit the evidence.</p>
-              <button id="changeEvidence" aria-pressed="false">Add color evidence <span>+</span></button>
-            </div>
-          </div>
-          <div class="observations">
-            <article><h3>Convergence during pretraining</h3>
-              <p>As OLMo-2 trained, its sample-level CKA with Llama-3-8B rose from <b>0.095 to 0.681</b>. This compares representations of matched instances across models. In a separate comparison with the ideal hexagon, Llama-3-8B-Instruct reached a peak-layer CKA of <b>0.996</b> on the order task.</p></article>
-            <article><h3>Agreement on the answer</h3>
-              <p>Across 17 cross-family pairs on the M0 reasoning task, mean sample-level CKA reached <b>0.877</b>. Agreement on answers, measured by Cohen’s κ after correcting for chance, averaged <b>0.222</b>.</p></article>
-            <article><h3>What a small subspace can change</h3>
-              <p>We transferred a signal between two prompts at selected attention heads. Keeping just the truth and uncertainty directions recovered <b>19–39%</b> of the full transfer effect. Components outside that plane also influenced the answer.</p></article>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <section class="wrap paper" id="abstract" aria-labelledby="absTitle">
-      <div class="sectionMark"><span>03</span> The paper</div>
+      <div class="sectionMark"><span>05</span> The paper</div>
       <div class="twoCol">
         <div>
           <h2 id="absTitle">Abstract</h2>
@@ -157,6 +270,6 @@
       </div>
     </section>
   </main>
-  <footer class="wrap"><a class="brand" href="#top"><img src="mark.svg" alt="" width="27" height="30">AI4SS</a><a class="read" href="#top">Back to top <svg><use href="#down"/></svg></a></footer>
+  <footer class="wrap"><a class="brand" href="#top"><img src="mark.svg?v=2" alt="" width="27" height="30">AI4SS</a><a class="read" href="#top">Back to top <svg><use href="#down"/></svg></a></footer>
 </body>
 </html>

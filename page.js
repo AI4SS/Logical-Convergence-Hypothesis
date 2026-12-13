@@ -5,7 +5,7 @@ const all = selector => Array.from(document.querySelectorAll(selector));
 const { operators, truth, compute } = Geometry;
 const ideal = compute();
 const names = ["All", "At least one", "Some but not all", "Not all", "None", "All or none"];
-const ink = "#162e30", teal = "#00695e", orange = "#cb471c", paper = "#f8f8f2";
+const ink = "#181a20", blue = "#3049ae", accent = "#283fa3", paper = "#fafaf7";
 const clamp = x => Math.min(1, Math.max(0, x));
 const mix = (a, b, f) => a + (b - a) * f;
 const smooth = x => clamp(x) ** 2 * (3 - 2 * clamp(x));
@@ -16,10 +16,12 @@ const playButton = $("#playButton");
 const steps = all(".stops button");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const captions = [
-  "Each group shows eight coordinates of a hidden state. Read a claim across three worlds.",
-  "Subtract each claim’s average vector across worlds. Opposite claims now have inverted patterns.",
-  "Join the three vectors in each row. PCA maps each 24-dimensional profile to one point in a plane.",
-  "Select a vertex to see its opposite, or drag the timeline to build the hexagon."
+  "Four students take an exam. Each row tracks a claim as all, none, or just some of the students pass.",
+  "Subtract each claim’s average hidden state across the three worlds. Opposite claims now mirror each other.",
+  "Join each row’s three vectors into one profile. PCA projects the six profiles onto a plane.",
+  "Select a vertex to see its opposite. Drag forward to compare models.",
+  "Both models arrange the six claims similarly. Overlay their shapes to compare them.",
+  ""
 ];
 let value = 300, pinned = -1, hovered = -1, previousStage = -1;
 let playing = false, startTime = 0, frameId = 0, elapsed = 0;
@@ -35,6 +37,7 @@ const buttons = operators.map((op, i) => {
   });
   button.addEventListener("pointerleave", () => { hovered = -1; render(); });
   button.addEventListener("click", () => {
+    if (playing) seek(300);
     if (pinned === i) { pinned = -1; hovered = -1; } else { pinned = i; }
     render();
   });
@@ -69,25 +72,25 @@ function text(string, x, y, font, color = ink) {
 // A decorative sweep of fine lines follows each edge. Only the six nodes
 // are measurements. Their positions come from PCA of the synthetic profiles.
 function filaments(amount) {
-  const count = compact ? 37 : 58;
+  const count = compact ? 26 : 42;
   ctx.save();
   ctx.globalAlpha = amount;
   for (let i = 0; i < 6; i++) {
     const [x, y] = vertices[i], [X, Y] = vertices[(i + 1) % 6];
     const grad = ctx.createLinearGradient(x, y, X, Y);
-    grad.addColorStop(0, i % 2 ? "#005652" : "#148276");
-    grad.addColorStop(.52, i % 2 ? "#0c9684" : "#187b83");
-    grad.addColorStop(1, i % 2 ? "#327e73" : "#005753");
+    grad.addColorStop(0, i % 2 ? "#183299" : "#7389d6");
+    grad.addColorStop(.52, i % 2 ? "#465fbb" : "#354db0");
+    grad.addColorStop(1, i % 2 ? "#8499dd" : "#223c9f");
     ctx.strokeStyle = grad;
     ctx.lineWidth = compact ? 1.5 : 1;
     for (let j = 0; j < count; j++) {
       const t = j / (count - 1);
       const bend = Math.cos(t * Math.PI);
       const twist = Math.sin(Math.PI * t);
-      const a = .655 + bend * .435 + twist * .48;
-      const b = .655 + bend * .435 - twist * .48;
-      const z = .24 + .15 * bend;
-      ctx.globalAlpha = amount * (.37 + .38 * t);
+      const a = .669 + bend * .25 + twist * .26;
+      const b = .669 + bend * .25 - twist * .26;
+      const z = .29 + .076 * bend;
+      ctx.globalAlpha = amount * (.34 + .38 * t);
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.bezierCurveTo(a * x + z * X, a * y + z * Y, b * X + z * x, b * Y + z * y, X, Y);
@@ -105,10 +108,10 @@ function drawHex(amount, selected) {
     const theta = i * Math.PI / 90;
     const dx = Math.cos(theta), dy = Math.sin(theta);
     const end = i % 15 === 0 ? 219 : i % 5 === 0 ? 215 : 212;
-    line(dx * 208, dy * 208, dx * end, dy * end, "#95b0a7", .8);
+    line(dx * 208, dy * 208, dx * end, dy * end, "#969dba", .8);
   }
   for (const r of [64, 128, radius]) {
-    ctx.strokeStyle = "#9bb7af";
+    ctx.strokeStyle = "#9ca8c8";
     ctx.lineWidth = .75;
     ctx.setLineDash([1.4, 4]);
     ctx.beginPath();
@@ -119,20 +122,20 @@ function drawHex(amount, selected) {
   filaments(amount * (selected < 0 ? 1 : .65));
   vertices.forEach(([x, y], i) => {
     const [nx, ny] = vertices[(i + 1) % 6];
-    line(x, y, nx, ny, "#095952", 1.65);
+    line(x, y, nx, ny, "#243b97", 1.65);
     if (i < 3) {
       ctx.setLineDash([4, 5]);
-      line(x, y, -x, -y, "#4d8c86", 1.2);
+      line(x, y, -x, -y, "#8593c4", 1.2);
       ctx.setLineDash([]);
     }
   });
   const [sx, sy] = vertices[selected < 0 ? 0 : selected];
-  line(sx, sy, -sx, -sy, orange, 1.65);
+  line(sx, sy, -sx, -sy, accent, 1.65);
   dot(0, 0, 5, paper);
   dot(0, 0, 2.5, ink);
   vertices.forEach(([x, y], i) => {
     const primary = (selected < 0 ? 0 : selected) % 3 === i % 3;
-    const color = primary ? orange : teal;
+    const color = primary ? accent : ink;
     dot(x, y, 11, paper);
     dot(x, y, 9, color);
     dot(x, y, 3, paper);
@@ -150,10 +153,10 @@ function drawVectors(v) {
   const top = v < 55 ? "Hidden states" : v < 150 ? "World-centered states" : "Operator profiles";
   text(top, 0, -222, '430 34px Newsreader, Georgia, serif');
   ["α   All", "β   None", "γ   Mixed"].forEach((label, w) => {
-    text(label, 22 + (w - 1) * mix(173, 128, joined), -172, font, teal);
+    text(label, 22 + (w - 1) * mix(173, 128, joined), -172, font, blue);
   });
   const dimensions = v < 55 ? "3 worlds × 6 claims × 8 features" : v < 150 ? "h − mean(h) over the three worlds" : "6 profiles × 24 features → PCA";
-  text(dimensions, 0, 222, mono, teal);
+  text(dimensions, 0, 222, mono, blue);
   ctx.restore();
   ideal.states.forEach((worlds, i) => {
     const [X, Y] = vertices[i];
@@ -163,7 +166,7 @@ function drawVectors(v) {
     if (joined > 0) {
       ctx.save();
       ctx.globalAlpha *= joined;
-      ctx.fillStyle = i % 3 === 0 ? "#e0ece4" : "#edf1ea";
+      ctx.fillStyle = i % 3 === 0 ? "#dee4f7" : "#eef0f7";
       ctx.fillRect(-196, rowY - 25, 436, 50);
       ctx.restore();
     }
@@ -173,7 +176,7 @@ function drawVectors(v) {
       const baseX = 22 + (w - 1) * mix(173, 128, joined);
       ctx.save();
       ctx.globalAlpha = 1 - smooth((v - 200) / 44);
-      line(baseX - 65, rowY, baseX + 65, rowY, "#90ada4", 1);
+      line(baseX - 65, rowY, baseX + 65, rowY, "#a8adc4", 1);
       ctx.restore();
       vector.forEach((a, d) => {
         const b = ideal.centered[i][w][d];
@@ -182,7 +185,7 @@ function drawVectors(v) {
         const t = smooth((v - 200 - 1.55 * d - w * 4) / 77);
         const x = mix(originX, X, t);
         const y = mix(rowY, Y, t) - 47 * Math.sin(t * Math.PI) * (w - 1);
-        ctx.fillStyle = amplitude > 0 ? teal : orange;
+        ctx.fillStyle = amplitude > 0 ? blue : "#8b91a8";
         ctx.globalAlpha = 1 - smooth((v - 282) / 15);
         const width = mix(11, 3, t);
         const height = mix(Math.abs(amplitude), 3, t);
@@ -193,19 +196,171 @@ function drawVectors(v) {
   ctx.globalAlpha = 1;
 }
 
+// The two projections have different small, synthetic claim-by-world residuals.
+// Their illustrative answers follow the exam example in the paper, independently
+// of the PCA coordinates. No point is inferred from a reported alignment score.
+const projections = [compute(-.16).points, compute(.17).points];
+const scene = $("#scene");
+const overlay = $("#overlay");
+const caseButtons = all("#cases button");
+const namesOfStudents = ["Alice", "Ben", "Chen", "Devi"];
+const examples = [
+  { results: [1, null, null, null], answers: ["False", "Uncertain"],
+    explanation: "Alice passed. The other three results are unknown, so “Uncertain” is correct. Try revealing their grades." },
+  { results: [1, 1, 1, 1], answers: ["True", "True"],
+    explanation: "All four passed. With complete evidence, both models now answer “True”." },
+  { results: [1, 1, 1, 0], answers: ["False", "False"],
+    explanation: "Devi failed. One counterexample makes “All four passed” false. Both models now agree." }
+];
+let overlayAmount = 0, overlayFrame = 0;
+
+function showExample(index) {
+  const example = examples[index];
+  caseButtons.forEach((button,i) => button.setAttribute("aria-pressed", String(index === i)));
+  $("#grades").replaceChildren(...example.results.map((result, i) => {
+    const cell = document.createElement("span");
+    const grade = document.createElement("b");
+    const status = result === null ? "unknown" : result ? "passed" : "failed";
+    grade.textContent = result === null ? "?" : result ? "✓" : "×";
+    grade.className = result === null ? "" : result ? "known" : "known failed";
+    grade.setAttribute("aria-hidden", "true");
+    const description = document.createElement("span");
+    description.className = "sr";
+    description.textContent = " " + status;
+    cell.append(namesOfStudents[i], grade, description);
+    return cell;
+  }));
+  $("#replyA").textContent = example.answers[0];
+  $("#replyB").textContent = example.answers[1];
+  captions[5] = example.explanation;
+  previousStage = -1;
+}
+caseButtons.forEach((button, i) => button.addEventListener("click", () => {
+  seek(500);
+  showExample(i);
+  render();
+}));
+showExample(0);
+
+function toggleOverlay(enabled, animate = true) {
+  cancelAnimationFrame(overlayFrame);
+  overlay.setAttribute("aria-pressed", String(enabled));
+  overlay.querySelector("span").textContent = enabled ? "Separate shapes" : "Overlay shapes";
+  const from = overlayAmount, to = enabled ? 1 : 0;
+  if (!animate || reduced.matches) {
+    overlayAmount = to;
+    return;
+  }
+  const start = performance.now();
+  function move(time) {
+    const t = clamp((time - start) / 620);
+    overlayAmount = mix(from, to, smooth(t));
+    render();
+    if (t < 1) overlayFrame = requestAnimationFrame(move);
+  }
+  overlayFrame = requestAnimationFrame(move);
+}
+overlay.addEventListener("click", () => {
+  seek(400, true);
+  toggleOverlay(overlay.getAttribute("aria-pressed") !== "true");
+  render();
+});
+
+function drawComparison(split, answer) {
+  const radius = mix(192, mix(117 + overlayAmount * 22, 77, answer), split);
+  const cy = mix(12, -4, answer) * split;
+  projections.forEach((points, model) => {
+    const cx = (model ? 155 : -155) * split * (1 - overlayAmount);
+    const color = model ? blue : ink;
+    const coords = points.map(([x,y],i) => [
+      mix(ideal.points[i][0], x, split) * radius, mix(ideal.points[i][1], y, split) * radius
+    ]);
+    ctx.save();
+    ctx.translate(cx,cy);
+    ctx.globalAlpha = smooth(split * 5);
+    ctx.save();
+    ctx.globalAlpha *= .6 * split * (model ? 1 - overlayAmount : 1);
+    ctx.setLineDash([2,4]);
+    ctx.strokeStyle = "#969eb8";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0,0,radius,0,2*Math.PI);
+    ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha *= .06;
+    ctx.beginPath();
+    coords.forEach(([x,y]) => ctx.lineTo(x,y));
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+    ctx.setLineDash([3,5]);
+    for (let i=0; i<3; i++) {
+      line(...coords[i], ...coords[i+3], color + "68", 1.4);
+    }
+    ctx.setLineDash(!model && overlayAmount > .5 ? [7,4] : []);
+    coords.forEach(([x,y], i) => line(x,y,...coords[(i+1)%6], color, 2.7));
+    ctx.setLineDash([]);
+    coords.forEach(([x,y],i) => {
+      const size = mix(7, 5.6, answer);
+      dot(x,y,size+2,paper);
+      dot(x,y,size,color);
+      if (model) dot(x,y,size*.4,paper);
+      ctx.save();
+      ctx.globalAlpha *= (1-answer) * (1-overlayAmount) * smooth((split-.6)/.4);
+      const offset = 1 + 23 / Math.hypot(x,y);
+      text(operators[i],x*offset,y*offset+2,'italic 500 ' + (compact ? 27 : 21) + 'px Newsreader, Georgia, serif',color);
+      ctx.restore();
+    });
+    ctx.restore();
+    if (answer > .2) {
+      ctx.save();
+      ctx.globalAlpha = smooth((answer-.2)/.8);
+      const end = mix(84,110,answer);
+      line(cx,86,cx,end,color,1.65);
+      line(cx-5,end-5,cx,end,color,1.65);
+      line(cx+5,end-5,cx,end,color,1.65);
+      ctx.restore();
+    }
+  });
+}
+
+function fade(element, opacity, interactive = false) {
+  element.hidden = opacity <= 0;
+  element.style.opacity = opacity;
+  if (interactive) element.inert = opacity < .95;
+}
+
+function placeControls(split, answer) {
+  scene.hidden = split === 0;
+  if (scene.hidden) return;
+  const pair = smooth((split - .46) / .54);
+  fade($("#similar"), pair * (1 - smooth(answer * 3)));
+  fade(overlay, smooth((split-.82)/.18) * (1-smooth(answer*4)), true);
+  fade($("#modelNames"), pair);
+  $("#modelNames").style.top = (mix(21, 30, answer) - 2 * overlayAmount) + "%";
+  fade($("#question"), smooth((answer-.2)/.6));
+  fade($("#replies"), smooth((answer-.48)/.48));
+  fade($("#cases"), smooth((answer-.8)/.2), true);
+}
+
 function render() {
   const selected = hovered < 0 ? pinned : hovered;
-  const stage = value < 285 ? Math.min(2, Math.round(value / 100)) : 3;
-  const shown = value >= 295;
+  const stage = value < 285 ? Math.min(2, Math.round(value / 100)) : Math.round(value / 100);
+  const shown = value >= 295 && value <= 305;
   const width = canvas.clientWidth, height = canvas.clientHeight;
+  const split = smooth((value - 300) / 100);
+  const answer = smooth((value - 400) / 100);
+  const alpha = smooth((value - 245) / 55) * (1-smooth(split * 5));
   ctx.save();
   ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, canvas.width / 2, canvas.height / 2);
   ctx.clearRect(-width / 2, -height / 2, width, height);
   ctx.scale(scale, scale);
-  const alpha = smooth((value - 245) / 55);
   if (alpha) drawHex(alpha, selected);
   if (value < 300) drawVectors(value);
+  if (split) drawComparison(split, answer);
   ctx.restore();
+  placeControls(split, answer);
 
   buttons.forEach((btn, i) => {
     const [x, y] = ideal.points[i];
@@ -226,9 +381,12 @@ function render() {
     note.innerHTML = "<strong>" + names[selected] + " ↔ " + names[j] + "</strong><span>" +
       operators[selected] + " " + truth[selected].join("") + "  /  " + operators[j] + " " + truth[j].join("") + "</span>";
   }
-  $(".rail").style.setProperty("--progress", value / 3 + "%");
-  progress.value = value;
+  $(".rail").style.setProperty("--progress", value / 5 + "%");
+  progress.value = Math.round(value);
   if (stage !== previousStage) {
+    const shortcut = $("#compareAnswers");
+    shortcut.firstChild.textContent = stage === 5 ? "Back to hexagon " : "Compare answers ";
+    shortcut.querySelector("span").textContent = stage === 5 ? "←" : "→";
     $("#stageText").textContent = captions[stage];
     progress.setAttribute("aria-valuetext", steps[stage].textContent);
     canvas.setAttribute("aria-label", steps[stage].textContent + ". " + captions[stage]);
@@ -248,72 +406,114 @@ function resize() {
   canvas.height = Math.round(height * ratio);
   compact = width < 485;
   scale = Math.min(width / 660, height / (compact ? 588 : 560));
+  scene.style.fontSize = scale * 20 + "px";
+  scene.classList.toggle("compact", compact);
   render();
 }
 
+// The first four stages hold long enough to read the vectors. The shortcut
+// begins at the hexagon and keeps both model profiles on screen until readout.
+const fullStory = [[1650,1350],[1500,1250],[1500,1750],[1850,1350],[1850,1550]];
+const comparison = [[0,0],[0,0],[0,0],[0,1150],[820,1230]];
+let timing = fullStory, paused = false;
+function setPlayState() {
+  playButton.querySelector("use").setAttribute("href", playing ? "#pause" : "#play");
+  playButton.querySelector("span").textContent = playing ? "Pause" : paused ? "Resume" : value === 500 ? "Replay story" : "Play full story";
+}
 function stop() {
   cancelAnimationFrame(frameId);
   playing = false;
-  playButton.querySelector("use").setAttribute("href", "#play");
-  playButton.querySelector("span").textContent = value > 0 && value < 300 ? "Resume" : "Play construction";
+  setPlayState();
 }
-
-function seek(v) {
-  pinned = hovered = -1;
+function seek(v, keepOverlay = false) {
+  if (!keepOverlay) toggleOverlay(false, false);
+  if (v < 450 && value >= 450) showExample(0);
   value = v;
-  const fraction = v % 100 / 100;
-  elapsed = Math.floor(v / 100) * 3600 + (fraction ? 1950 + 1650 * fraction : 0);
+  pinned = hovered = -1;
+  paused = false;
   stop();
   render();
 }
-
 function animate(now) {
   if (!playing) return;
   elapsed = Math.max(0, now - startTime);
-  const time = elapsed / 1000;
-  const step = Math.floor(time / 3.6);
-  const f = clamp((time % 3.6 - 1.95) / 1.65);
-  const next = Math.min(300, (step + (reduced.matches ? 0 : f)) * 100);
-  if (next !== value || time < .05) { value = next; render(); }
-  if (value === 300) stop();
+  let time = elapsed, next = 500;
+  for (const [i, [hold, duration]] of timing.entries()) {
+    if (time < hold + duration) {
+      const phase = reduced.matches ? 0 : clamp((time - hold) / duration);
+      next = (i + phase) * 100;
+      break;
+    }
+    time -= hold + duration;
+  }
+  if (next !== value) { value = next; render(); }
+  if (value === 500) stop();
   else frameId = requestAnimationFrame(animate);
 }
 
-playButton.addEventListener("click", () => {
-  if (playing) { stop(); return; }
-  if (value >= 300) { value = 0; elapsed = 0; }
-  pinned = hovered = -1;
-  playing = true;
-  startTime = performance.now() - elapsed;
-  playButton.querySelector("span").textContent = "Pause";
-  playButton.querySelector("use").setAttribute("href", "#pause");
-  if (compact && matchMedia("(max-width:760px)").matches) {
+function startStory(shortcut) {
+  if (playing && !shortcut) { paused = true; stop(); return; }
+  if (shortcut || !paused) {
+    showExample(0);
+    elapsed = 0;
+    timing = shortcut ? comparison : fullStory;
+    seek(shortcut ? 300 : 0);
+  }
+  if (matchMedia("(max-width:760px)").matches) {
     $(".actions").scrollIntoView({block:"start", behavior:reduced.matches ? "instant" : "smooth"});
   }
-  render();
+  if (shortcut && reduced.matches) { seek(500); return; }
+  paused = false;
+  playing = true;
+  startTime = performance.now() - elapsed;
+  setPlayState();
   frameId = requestAnimationFrame(animate);
+}
+playButton.addEventListener("click", () => startStory(false));
+$("#compareAnswers").addEventListener("click", () => {
+  if (previousStage === 5) seek(300);
+  else startStory(true);
+});
+// A focused vertex or comparison control must stay available during use.
+$("#figure").addEventListener("focusin", event => {
+  if (!playing) return;
+  if (event.target.closest("#labels")) seek(300);
+  else if (event.target === overlay) seek(400);
+  else if (event.target.closest("#cases")) seek(500);
 });
 progress.addEventListener("input", () => seek(+progress.value));
-steps.forEach((b, i) => b.addEventListener("click", () => seek(i * 100)));
+steps.forEach((button, i) => button.addEventListener("click", () => seek(i * 100)));
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") { pinned = hovered = -1; render(); }
 });
 canvas.addEventListener("click", event => {
+  if (value < 295 || value > 305) return;
   const box = canvas.getBoundingClientRect();
   const position = [event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2];
   const hit = vertices.findIndex(([x,y]) => Math.hypot(position[0] - x * scale, position[1] - y * scale) < 22);
-  pinned = hit === pinned || value < 295 ? -1 : hit;
+  if (playing && hit >= 0) seek(300);
+  pinned = hit === pinned ? -1 : hit;
   render();
 });
+function openStage() {
+  const index = ["#states","#center","#profiles","#hexagon","#models","#answers"].indexOf(location.hash);
+  if (index < 0) return;
+  seek(index * 100);
+  if (matchMedia("(max-width:760px)").matches) $(".actions").scrollIntoView({block:"start",behavior:"instant"});
+  else window.scrollTo({top:0,behavior:"instant"});
+}
+window.addEventListener("hashchange",openStage);
 new ResizeObserver(resize).observe(canvas);
 document.fonts.ready.then(resize);
 resize();
+openStage();
+
 
 // The truth table and the worked example use the same cyclic order as the plot.
 const domains = [
   {
-    intro: "Imagine four lamps. In one world every lamp is lit, in another none are, and in the third only some are.",
-    claims: ["All are lit", "At least one is lit", "Some but not all are lit", "At least one is off", "None are lit", "All are lit or all are off"],
+    intro: "Four students take an exam. Either all pass, none pass, or some pass and some fail.",
+    claims: ["All passed", "At least one passed", "Some but not all passed", "At least one failed", "None passed", "All passed or all failed"],
     worlds: ["All", "None", "Mixed"], note: "U means all or none."
   },
   {
@@ -328,7 +528,7 @@ const domains = [
   }
 ];
 let domain = 0, row = 0;
-const tabs = all(".tabs button");
+const tabs = all("#geometry .tabs button");
 const rows = operators.map((op, i) => {
   const tr = document.createElement("tr");
   tr.innerHTML = '<th scope="row"><button><em>' + op + '</em><span></span></button></th>' +
@@ -341,7 +541,7 @@ function updateTable() {
   const picked = domains[domain];
   $("#worldIntro").textContent = picked.intro;
   $(".key span:last-child").textContent = picked.note;
-  all("thead span").forEach((label, i) => label.textContent = picked.worlds[i]);
+  all("#geometry thead span").forEach((label, i) => label.textContent = picked.worlds[i]);
   tabs.forEach((tab, i) => tab.setAttribute("aria-pressed", String(domain === i)));
   rows.forEach((tr, i) => {
     tr.classList.toggle("active", i === row);
@@ -379,28 +579,30 @@ function updateProjection() {
   const labels = points.map(([x,y], i) => {
     const [dx,dy] = result.points[i];
     const distance = Math.hypot(dx,dy);
-    return '<circle cx="' + x + '" cy="' + y + '" r="6" fill="' + teal + '" stroke="#edf1e9" stroke-width="2"/>' +
+    return '<circle cx="' + x + '" cy="' + y + '" r="6" fill="' + blue + '" stroke="#f0f2f8" stroke-width="2"/>' +
       '<text x="' + (x + 24 * dx / distance) + '" y="' + (y + 24 * dy / distance + 2) + '" ' +
       'text-anchor="middle" dominant-baseline="middle" fill="' + ink + '" font-family="Newsreader,Georgia,serif" font-style="italic" font-size="22">' + operators[i] + '</text>';
   });
-  svg.innerHTML = '<circle cx="210" cy="182" r="139" stroke="#bacac0" fill="none" stroke-dasharray="2 5"/>' +
-    '<path d="M210 30v304M56 182h308" stroke="#c6d3c9" fill="none"/>' +
-    '<polygon points="' + shape(reference) + '" stroke="' + orange + '" stroke-width="1.9" stroke-dasharray="3 5" fill="none"/>' +
-    '<polygon points="' + shape(points) + '" fill="#0a927c" fill-opacity=".1" stroke="' + teal + '" stroke-width="2.2"/>' + labels.join("");
+  svg.innerHTML = '<circle cx="210" cy="182" r="139" stroke="#b0b8d3" fill="none" stroke-dasharray="2 5"/>' +
+    '<path d="M210 30v304M56 182h308" stroke="#c9cfdf" fill="none"/>' +
+    '<polygon points="' + shape(reference) + '" stroke="#737989" stroke-width="1.9" stroke-dasharray="3 5" fill="none"/>' +
+    '<polygon points="' + shape(points) + '" fill="#3348b5" fill-opacity=".1" stroke="' + blue + '" stroke-width="2.2"/>' + labels.join("");
   svg.setAttribute("aria-label", "Synthetic projection. CKA " + $("#score").textContent + ". The two components explain " + $("#variance").textContent + " of variance.");
 }
 noise.addEventListener("input", updateProjection);
 $("#reset").addEventListener("click", () => { noise.value = 0; updateProjection(); });
 updateProjection();
 
-$("#changeEvidence").addEventListener("click", event => {
-  const button = event.currentTarget;
-  const known = button.getAttribute("aria-pressed") === "false";
-  button.setAttribute("aria-pressed", String(known));
-  $("#premise").textContent = known ? "The badge is metal and red." : "The badge is made of metal.";
-  $("#replyA").textContent = known ? "True" : "Uncertain";
-  $("#replyB").textContent = known ? "True" : "False";
-  $("#replyB").style.color = known ? "#95ddc4" : "";
-  $("#reason").textContent = known ? "The evidence now fixes the color. Every compatible world makes the claim true." : "Metal tells us nothing about color. Both red and non-red badges fit the evidence.";
-  button.textContent = known ? "Remove color evidence −" : "Add color evidence +";
-});
+// Reported bidirectional recovery, in percent of the full patch (Figure 5).
+const contrasts = [[28,23,24], [39,33,19]];
+const contrastButtons = all(".subspace .tabs button");
+function setContrast(index) {
+  contrastButtons.forEach((button,i) => button.setAttribute("aria-pressed", String(i === index)));
+  all("#effects > div:not(.ruler)").forEach((bar,i) => {
+    const percent = contrasts[index][i];
+    bar.style.setProperty("--x", (percent / 40 * 100) + "%");
+    bar.querySelector("b").textContent = percent + "%";
+  });
+}
+contrastButtons.forEach((button,i) => button.addEventListener("click", () => setContrast(i)));
+setContrast(0);
