@@ -130,47 +130,39 @@ def pca2(rows):
     return np.pad(scores, ((0, 0), (0, 2 - scores.shape[1])))
 
 
-def logical_basis(mu_true, mu_false, mu_uncertain):
-    """Return a two-column orthonormal basis for the truth and uncertainty contrasts."""
-    mu_true = _real_array(mu_true, "mu_true")
-    mu_false = _real_array(mu_false, "mu_false")
-    mu_uncertain = _real_array(mu_uncertain, "mu_uncertain")
-    if (
-        mu_true.ndim != 1
-        or mu_true.size < 2
-        or mu_true.shape != mu_false.shape
-        or mu_true.shape != mu_uncertain.shape
-    ):
-        raise ValueError("Centroids must be vectors of the same length with at least two entries.")
-    midpoint = mu_true / 2 + mu_false / 2
-    contrasts = np.column_stack((mu_true - mu_false, mu_uncertain - midpoint))
-    if np.linalg.matrix_rank(contrasts) < 2:
-        raise ValueError("Truth and uncertainty contrasts must be linearly independent.")
-    return np.linalg.qr(contrasts, mode="reduced")[0]
+def world_responses(states):
+    """Flatten per-scenario world contrasts to (18*N, D) for matched-sample CKA."""
+    x = _real_array(states, "states")
+    if x.ndim != 4 or x.shape[1:3] != TRUTH.shape or 0 in x.shape:
+        raise ValueError("Expected scenario states of shape (N, 3, 6, D).")
+    return (x - x.mean(axis=1, keepdims=True)).reshape(-1, x.shape[-1])
 
 
-def patch_effects(clean_true, clean_other, forward, reverse, *, min_gap=0.05):
-    """Return CIE and Drop as ratios of sums over pairs with clean gap above min_gap."""
-    clean_true = _real_array(clean_true, "clean_true")
-    clean_other = _real_array(clean_other, "clean_other")
-    forward = _real_array(forward, "forward")
-    reverse = _real_array(reverse, "reverse")
-    if (
-        clean_true.ndim != 1
-        or clean_true.size == 0
-        or clean_true.shape != clean_other.shape
-        or clean_true.shape != forward.shape
-        or clean_true.shape != reverse.shape
-    ):
-        raise ValueError("Decision margins must be nonempty arrays of the same length.")
-    min_gap = _real_array(min_gap, "min_gap")
-    if min_gap.ndim != 0 or min_gap < 0:
-        raise ValueError("min_gap must be a nonnegative scalar.")
-    gaps = clean_true - clean_other
-    include = gaps > min_gap
-    if not include.any():
-        raise ValueError("At least one clean margin gap must exceed min_gap.")
-    total_gap = gaps[include].sum()
-    cie = (forward[include] - clean_other[include]).sum() / total_gap
-    drop = (clean_true[include] - reverse[include]).sum() / total_gap
-    return float(cie), float(drop)
+def permutation_p(states):
+    """Exact, upper-tail hexagon CKA test at a fixed layer (all 720 assignments)."""
+    from itertools import permutations
+
+    observed = _normalized_gram(profiles(states))
+    reference = _normalized_gram(profiles(TRUTH[..., None]))
+    score = np.sum(observed * reference)
+    order = np.array(list(permutations(range(len(OPERATORS)))))
+    shuffled = reference[order[:, :, None], order[:, None, :]]
+    scores = np.sum(observed * shuffled, axis=(1, 2))
+    # Count ties, including rotations and reflections, despite summation roundoff.
+    return float(np.mean(scores >= score - 1e-12))
+
+
+def bootstrap_cka(states, *, draws=500, seed=42):
+    """Percentile 95% interval at a fixed layer. Resample complete scenarios."""
+    x = _real_array(states, "states")
+    if x.ndim != 4 or x.shape[1:3] != TRUTH.shape or len(x) < 2 or 0 in x.shape:
+        raise ValueError("Supply at least two scenarios in an (N, 3, 6, D) array.")
+    if not isinstance(draws, int) or draws < 1:
+        raise ValueError("draws must be a positive integer.")
+    rng = np.random.default_rng(seed)
+    scores = []
+    for _ in range(draws):
+        counts = np.bincount(rng.integers(len(x), size=len(x)), minlength=len(x))
+        cells = np.tensordot(counts / len(x), x, axes=1)
+        scores.append(hexagon_cka(cells))
+    return tuple(np.percentile(scores, [2.5, 97.5]).tolist())
