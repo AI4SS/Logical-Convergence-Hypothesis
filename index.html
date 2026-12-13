@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Logical Convergence Hypothesis — From Latent Representations to Reasoning Behavior</title>
+  <meta name="description" content="Follow six claims through three worlds to discover how a shared truth direction can give rise to a logical hexagon in language model representations.">
+  <meta name="theme-color" content="#f8f8f2">
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="geometry.js"></script>
+  <script defer src="page.js"></script>
+</head>
+<body id="top">
+  <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 20 20"><path d="M4 16 16 4M4 4h12v12" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="down" viewBox="0 0 20 20"><path d="M10 1v17m-7-7 7 7 7-7" fill="none" stroke="currentColor" stroke-width="1.65"/></symbol>
+    <symbol id="play" viewBox="0 0 20 20"><path d="M5 3.5Q5 2 6.5 2.8L17 9.25q1.2.75 0 1.5L6.5 17.2Q5 18 5 16.5Z" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 20 20"><path d="M5 3h3.4v14H5zm6.6 0H15v14h-3.4z" fill="currentColor"/></symbol>
+  </svg>
+  <header class="wrap">
+    <a href="#top" class="brand"><img src="mark.svg" alt="" width="31" height="35">AI4SS</a>
+    <nav aria-label="Page">
+      <a href="#geometry">Geometry</a>
+      <a href="#findings">Findings</a>
+      <a href="#abstract">Abstract</a>
+      <a class="source" href="https://github.com/AI4SS/Logical-Convergence-Hypothesis">Code <svg><use href="#arrow"/></svg></a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero wrap" aria-labelledby="title">
+      <div class="intro">
+        <h1 id="title">The Logical<br><em>Convergence</em><br>Hypothesis</h1>
+        <p>Language models can learn a shared geometry of logic and still draw different conclusions from the same evidence.</p>
+        <div class="actions">
+          <button type="button" class="primary" id="playButton"><svg><use href="#play"/></svg><span>Play construction</span></button>
+          <a class="read" href="#abstract">Read abstract <svg><use href="#down"/></svg></a>
+        </div>
+      </div>
+      <div class="figure" id="figure">
+        <canvas id="plot" width="1320" height="1120" role="img" aria-label="A regular logical hexagon. Opposite vertices represent claims with complementary truth values."></canvas>
+        <div id="labels" role="group" aria-label="Select a logical operator"></div>
+        <div id="inspect" aria-live="polite" hidden></div>
+      </div>
+      <div class="timeline">
+        <div class="rail">
+          <div class="track" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <input type="range" min="0" max="300" value="300" id="progress" aria-label="Construction progress" aria-valuetext="Logical hexagon">
+          <div class="stops">
+            <button data-step="0">Hidden states</button>
+            <button data-step="1">World centering</button>
+            <button data-step="2">Operator profiles</button>
+            <button data-step="3" aria-current="step">Logical hexagon</button>
+          </div>
+        </div>
+        <div class="caption">
+          <span class="eyebrow"><i></i> Synthetic example</span>
+          <span id="stageText">Select a vertex to see its opposite, or drag the timeline to build the hexagon.</span>
+        </div>
+      </div>
+      <noscript>Enable JavaScript to play the construction and explore the geometry.</noscript>
+    </section>
+
+    <section class="lesson" id="geometry" aria-labelledby="lessonTitle">
+      <div class="wrap">
+        <div class="sectionMark"><span>01</span> The construction</div>
+        <h2 id="lessonTitle">Why <em>six</em> corners?</h2>
+        <div class="twoCol">
+          <div class="story">
+            <p class="lead" id="worldIntro">Imagine four lamps. In one world every lamp is lit, in another none are, and in the third only some are.</p>
+            <p>Keep each claim fixed and change the world. The six claims cover every pattern of three truth values except “always true” and “always false.” Choose a row to see what happens when we center it.</p>
+            <div id="equation" aria-live="polite"></div>
+          </div>
+          <div class="example">
+            <div class="tabs" role="group" aria-label="Logical domain">
+              <button aria-pressed="true">Quantifiers</button>
+              <button aria-pressed="false">Order</button>
+              <button aria-pressed="false">Modality</button>
+            </div>
+            <table>
+              <caption class="sr">Truth values of the six operators in three complete worlds</caption>
+              <thead><tr><th scope="col">Claim</th><th scope="col">α<span>All</span></th><th scope="col">β<span>None</span></th><th scope="col">γ<span>Mixed</span></th></tr></thead>
+              <tbody id="truthRows"></tbody>
+            </table>
+            <div class="key"><span><i></i>True</span><span><i></i>False</span><span>U means all or none.</span></div>
+          </div>
+        </div>
+        <div class="twoCol perturb">
+          <div class="story">
+            <h3>What bends the hexagon?</h3>
+            <p>Suppose each claim has a fixed offset and truth adds a shared vector <em>u</em>. Subtracting the mean across worlds cancels the offset. The six profiles then lie in a plane, equally spaced at 60° intervals.</p>
+            <p>Add a second signal that varies with both the world and the claim. Watch the solid outline move away from the dotted reference.</p>
+            <div class="sliderLabel"><label for="noise">Extra signal strength</label><output id="amount" for="noise">0.45</output></div>
+            <input type="range" min="0" max="100" value="45" id="noise">
+            <div class="scale"><span>Truth only</span><button id="reset">Reset to zero ↺</button></div>
+            <details>
+              <summary>How the projection and score work</summary>
+              <p>To build the <b>Logical Representation Matrix (LRM)</b>, take one layer and average its hidden states over matched scenarios for each world and claim. The result is a grid of 3 worlds × 6 claims, with a vector in every cell. This demo uses eight synthetic coordinates per cell.</p>
+              <p>Join a claim’s three world-centered vectors into a row of 24 values. Principal component analysis (PCA) projects the six rows onto the two directions of greatest variation. We rotate or reflect the view for comparison and scale all six points together.</p>
+              <p>Centered kernel alignment (CKA) compares the six full profiles with the reference truth profiles. It measures similarity between their centered matrices of pairwise inner products. A value of 1 means perfect alignment. The displayed projection can lose information, so the score uses all 24 coordinates.</p>
+            </details>
+          </div>
+          <figure class="compare">
+            <svg viewBox="0 0 420 364" id="projection" role="img" aria-label="Two principal components of synthetic profiles compared to a reference hexagon"></svg>
+            <figcaption>
+              <div><span>Hexagon CKA</span><strong id="score">—</strong></div>
+              <div><span>Variance in 2D</span><strong id="variance">—</strong></div>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="evidence" id="findings" aria-labelledby="resultTitle">
+      <div class="wrap">
+        <div class="sectionMark"><span>02</span> Findings from the paper</div>
+        <h2 id="resultTitle">Shared geometry.<br><em>Different answers.</em></h2>
+        <div class="twoCol">
+          <div>
+            <p class="lead">Two models see the same fact. Both could represent the difference between false and unknown, yet only one might express it.</p>
+            <div class="badge" role="group" aria-label="Hypothetical judgments">
+              <div class="eyebrow">Illustrative case</div>
+              <div class="fact"><span>Evidence</span><b id="premise">The badge is made of metal.</b></div>
+              <div class="fact"><span>Claim</span><b>The badge is red.</b></div>
+              <div class="responses"><div>Model A<strong id="replyA">Uncertain</strong></div><div>Model B<strong id="replyB">False</strong></div></div>
+              <p id="reason" aria-live="polite">Metal tells us nothing about color. Both red and non-red badges fit the evidence.</p>
+              <button id="changeEvidence" aria-pressed="false">Add color evidence <span>+</span></button>
+            </div>
+          </div>
+          <div class="observations">
+            <article><h3>Convergence during pretraining</h3>
+              <p>As OLMo-2 trained, its sample-level CKA with Llama-3-8B rose from <b>0.095 to 0.681</b>. This compares representations of matched instances across models. In a separate comparison with the ideal hexagon, Llama-3-8B-Instruct reached a peak-layer CKA of <b>0.996</b> on the order task.</p></article>
+            <article><h3>Agreement on the answer</h3>
+              <p>Across 17 cross-family pairs on the M0 reasoning task, mean sample-level CKA reached <b>0.877</b>. Agreement on answers, measured by Cohen’s κ after correcting for chance, averaged <b>0.222</b>.</p></article>
+            <article><h3>What a small subspace can change</h3>
+              <p>We transferred a signal between two prompts at selected attention heads. Keeping just the truth and uncertainty directions recovered <b>19–39%</b> of the full transfer effect. Components outside that plane also influenced the answer.</p></article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap paper" id="abstract" aria-labelledby="absTitle">
+      <div class="sectionMark"><span>03</span> The paper</div>
+      <div class="twoCol">
+        <div>
+          <h2 id="absTitle">Abstract</h2>
+          <p class="paperTitle">The Logical Convergence Hypothesis<br><em>From Latent Representations to Reasoning Behavior</em></p>
+          <a class="read" href="https://github.com/AI4SS/Logical-Convergence-Hypothesis">View code on GitHub <svg><use href="#arrow"/></svg></a>
+        </div>
+        <div class="prose">
+          <p>Logical reasoning follows abstract principles that transcend linguistic expressions and reasoning domains, raising the question of whether independently trained language models acquire common internal structures of logic.</p>
+          <p>We propose the <b>Logical Convergence Hypothesis</b>. Despite architectural and training differences, large language models (LLMs) converge toward shared logical representations, yet differ in how these representations are realized as reasoning behavior.</p>
+          <p>To test this hypothesis, we establish a world-grounded measurement framework connecting logical geometry with causal computation. We observe increasing alignment of logical response geometry with model scale and pretraining progress, with cross-model CKA rising from 0.095 to 0.681. Despite such convergence, substantial behavioral disagreement persists, revealing <b>Logical Representation–Behavior Dissociation</b>.</p>
+          <p>Causal interventions identify a two-dimensional logical subspace occupying only 0.05% of the residual space yet recovering 19–39% of full-patch causal effects. Targeted activation interventions further recover 67–100% of post-training gains in uncertainty recall across two benchmarks. Our findings highlight a fundamental distinction between the acquisition of logical representations and their computational realization in LLMs.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><a class="brand" href="#top"><img src="mark.svg" alt="" width="27" height="30">AI4SS</a><a class="read" href="#top">Back to top <svg><use href="#down"/></svg></a></footer>
+</body>
+</html>
